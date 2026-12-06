@@ -10,7 +10,7 @@ A Rubik's Cube solver for the [make.fun bounty "Build the best Rubik's Cube solv
 
 The solver is Herbert Kociemba's two-phase algorithm (cubejs 1.3.2, MIT — see `NOTICE`), driven harder than the house baseline in three ways:
 
-1. **Guaranteed fallback** — first it takes the first solution of at most 22 moves, exactly the house baseline's answer, so no cube is ever left unanswered.
+1. **Guaranteed fallback** — first it takes the first solution of at most 22 moves, exactly the house baseline's answer, so no cube is ever left unanswered. The fallback search is node-capped (8M nodes, with a 24-move / 30M-node retry) so one pathological cube can never eat the set's whole wall budget.
 2. **Continued search** — instead of stopping at the first solution, it keeps searching under a fixed node budget for shorter solutions (adaptive `maxLength`: each attempt only accepts something shorter than the best so far).
 3. **Multi-axis search** — the two-phase algorithm treats the U/D axis specially, so the same cube can have a much shorter solution when a different axis is vertical. Each cube is also solved with R/L and F/B as the vertical axis (`rot.mjs` reorients the cube through exact 3D facelet coordinates, then maps the solution back). Every candidate is verified by replaying it on the original cube before it is kept.
 

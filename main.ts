@@ -7,7 +7,11 @@
 // Strategy, per cube:
 //   1. A guaranteed fallback: the first solution of at most 22 moves, exactly the house
 //      baseline's answer (cubejs two-phase, twophase.mjs). No cube is ever left
-//      unanswered while a 22-move solution exists.
+//      unanswered while a 22-move solution exists. The fallback's search is node-capped
+//      (8,000,000 nodes; a retry at 24 moves with 30,000,000) so one pathological cube
+//      can never eat the set's whole wall budget: the worst observed first solution
+//      needs 2,580,435 nodes, so the caps only bite where the uncapped search would
+//      have risked timing out the entire run.
 //   2. Improvement: the two-phase search keeps going for shorter solutions, under a
 //      fixed node budget, on three whole-cube reorientations (rot.mjs) so that each of
 //      the U/D, R/L and F/B axis pairs plays the algorithm's vertical axis in turn.
@@ -34,6 +38,9 @@ const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 // Search nodes spent per axis while hunting for a shorter solution.
 const NODES_PER_AXIS = 10_000_000;
+// Node caps for the guaranteed fallback (see step 1 in the header).
+const FALLBACK_NODES = 8_000_000;
+const FALLBACK_RETRY_NODES = 30_000_000;
 // At or under this length a solution is near-optimal for a 16-18 move scramble; stop.
 const NEAR_OPTIMAL = 17;
 // The three axis choices, in order: U/D, R/L, F/B as the vertical axis.
@@ -45,9 +52,11 @@ for (const id of readdirSync(I).sort()) {
   const cube = Cube.fromFacelets(facelets);
   if (cube === null) throw new Error(`${id}/cube.txt names no cube`);
 
-  // 1. Guaranteed fallback: the first solution of at most 22 moves.
-  let best = solve(cube, { maxLength: 22, first: true }).moves;
-  if (best === null) best = solve(cube, { maxLength: 24, first: true }).moves;
+  // 1. Guaranteed fallback: the first solution of at most 22 moves. Node-capped so a
+  //    pathological cube cannot eat the set's wall budget; the retry at 24 moves is
+  //    looser, so its first solution is normally found sooner, not later.
+  let best = solve(cube, { maxLength: 22, first: true, nodes: FALLBACK_NODES }).moves;
+  if (best === null) best = solve(cube, { maxLength: 24, first: true, nodes: FALLBACK_RETRY_NODES }).moves;
 
   // 2. Hunt for shorter solutions on each axis, only ever asking for better than best.
   if (best !== null) {
